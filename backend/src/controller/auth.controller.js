@@ -4,39 +4,45 @@ const jwt = require("jsonwebtoken");
 const foodPartnerModel = require("../models/foodpartner.model");
 
 async function registerUser(req, res) {
-  const { fullName, email, password } = req.body;
-  const isUserAlreadyExists = await userModel.findOne({ email });
+  try {
+    const { fullName, email, password } = req.body;
+    const isUserAlreadyExists = await userModel.findOne({ email });
 
-  if (isUserAlreadyExists) {
-    return res.status(400).json({
-      message: "User Already exists",
+    if (isUserAlreadyExists) {
+      return res.status(400).json({
+        message: "User Already exists",
+      });
+    }
+
+    const hashedPassword = await bcrypt.hash(password, 10);
+
+    const user = await userModel.create({
+      fullName,
+      email,
+      password: hashedPassword,
+    });
+
+    const token = jwt.sign(
+      {
+        id: user._id,
+      },
+      "86a20f42560f7a55f4eb3ca605a43bbf",
+    );
+
+    res.cookie("token", token);
+    res.status(201).json({
+      message: "User Registered Successfully",
+      users: {
+        _id: user._id,
+        email: user.email,
+        fullName: user.fullName,
+      },
+    });
+  } catch (error) {
+    return res.status(500).json({
+      message: "Internal Server Error",
     });
   }
-
-  const hashedPassword = await bcrypt.hash(password, 10);
-
-  const user = await userModel.create({
-    fullName,
-    email,
-    password: hashedPassword,
-  });
-
-  const token = jwt.sign(
-    {
-      id: user._id,
-    },
-    "86a20f42560f7a55f4eb3ca605a43bbf",
-  );
-
-  res.cookie("token", token);
-  res.status(201).json({
-    message: "User Registered Successfully",
-    users: {
-      _id: user._id,
-      email: user.email,
-      fullName: user.fullName,
-    },
-  });
 }
 
 async function loginUser(req, res) {
@@ -85,7 +91,7 @@ async function logoutUser(req, res) {
 }
 
 async function registerFoodPartner(req, res) {
-  const { name, email, password } = req.body;
+  const { name, email, password, contactName, phone, address } = req.body;
 
   const isAccountAlreadyExists = await foodPartnerModel.findOne({ email });
 
@@ -101,9 +107,12 @@ async function registerFoodPartner(req, res) {
     name,
     email,
     password: hashedPassword,
+    contactName,
+    phone,
+    address,
   });
 
-  console.log("JWT_SECRET INSIDE CONTROLLER =", "86a20f42560f7a55f4eb3ca605a43bbf");
+  // console.log("JWT_SECRET INSIDE CONTROLLER =", "86a20f42560f7a55f4eb3ca605a43bbf");
 
   const token = jwt.sign(
     {
@@ -120,6 +129,9 @@ async function registerFoodPartner(req, res) {
       _id: foodPartner._id,
       email: foodPartner.email,
       name: foodPartner.name,
+      address: foodPartner.address,
+      contactName: foodPartner.contactName,
+      phone: foodPartner.phone,
     },
   });
 }
@@ -148,6 +160,8 @@ async function logninFoodPartner(req, res) {
     },
     "86a20f42560f7a55f4eb3ca605a43bbf",
   );
+
+  res.cookie("token", token);
 
   res.status(200).json({
     message: "Food Partner logged in successfully",

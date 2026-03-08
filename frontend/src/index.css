@@ -1,0 +1,16 @@
+@import "tailwindcss";
+
+.learn{
+    @apply text-2xl text-red-500
+}
+
+body::-webkit-scrollbar{
+    background-color: BLACK;
+    width: 10px;
+    height: 10px;
+}
+
+body::-webkit-scrollbar-thumb{
+    background-color: gray;
+    border-radius: 2.5px;
+}
